@@ -2,8 +2,14 @@
 No synthetic DB. Data = squawk fleet read (real pens messages)."""
 import subprocess,re,time,hashlib,os
 import numpy as np
-raw=subprocess.run([os.path.expanduser("~/workspace/bin/squawk"),"read","fleet","--n","2000"],capture_output=True,text=True).stdout
-docs=re.findall(r"^\[\d+\] .*?\n(.*?)(?=^\[\d+\] |\Z)",raw,re.M|re.S)
+import glob
+files=sorted(glob.glob(os.path.expanduser("~/.squawk-bus/squawk-root/fleet/*.md")))[-2000:]
+if files:
+    docs=[open(f,errors="ignore").read() for f in files]
+    raw=""
+else:
+    raw=subprocess.run([os.path.expanduser("~/workspace/bin/squawk"),"read","fleet","--n","2000"],capture_output=True,text=True).stdout
+docs=docs if files else re.findall(r"^\[\d+\] .*?\n(.*?)(?=^\[\d+\] |\Z)",raw,re.M|re.S)
 docs=[d.strip() for d in docs if len(d.strip())>20]
 print(f"real docs={len(docs)} chars={sum(map(len,docs))}")
 vocab={}
