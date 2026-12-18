@@ -1,0 +1,9 @@
+[skill]
+name="dbovine"
+version="0.1.0"
+description="Private retrieval cell-pens, DPF+matrix PIR, real ML bench"
+license="MIT"
+tags=["pir","benchmark"]
+[runtime]
+type="python"
+entry="race.py"
