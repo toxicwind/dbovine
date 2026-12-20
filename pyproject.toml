@@ -1,13 +1,22 @@
 [build-system]
-requires=["setuptools>=61.0","wheel"]
-build-backend="setuptools.build_meta"
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name="dbovine"
-version="0.1.0"
-description="Private retrieval, no hint, no vaporware. DPF+matrix PIR raced live."
-readme="README.md"
-requires-python=">=3.11"
-license={file="LICENSE"}
-authors=[{name="Christopher Ortega",email="toxicwind@gmail.com"}]
-keywords=["pir","private-information-retrieval","cryptography","benchmark"]
-dependencies=["numpy"]
+name = "dbovine"
+version = "0.1.0"
+description = "Private retrieval, no hint, no vaporware. DPF+matrix PIR raced live."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [{name = "Christopher Ortega", email = "toxicwind@gmail.com"}]
+keywords = ["pir", "private-information-retrieval", "cryptography", "benchmark"]
+dependencies = [
+    "numpy>=1.26",
+    "cryptography>=42.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]

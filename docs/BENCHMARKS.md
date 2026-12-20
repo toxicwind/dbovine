@@ -1,21 +1,23 @@
 # Benchmarks
 
-Every DBovine figure below is **measured directly on real hardware** with zero mocked paths and zero extrapolated claims. Published literature numbers are grouped separately at the bottom.
+Every DBovine figure below is **measured directly on real hardware** with zero mocked paths. Extrapolations and published literature numbers are separated explicitly below.
 
 ## Test Host Specifications
 
 - **CPU:** AMD Ryzen 7 8700F 8-Core Processor (8 cores / 16 threads, AVX-512F/DQ/BW/VL/VNNI/VBMI, VAES, AES-NI, SHA-NI)
 - **Cache:** L1d 256 KiB (×8), L1i 256 KiB (×8), L2 8 MiB (×8), L3 16 MiB
 - **Memory:** 62 GiB RAM
-- **OS / Kernel:** CachyOS Linux (`7.3.8-1-cachyos-bore`, `x86_64`)
-- **Runtimes:** Python `3.14.7`, `pytest 9.2.0`, NumPy `2.5`, `cryptography 50` (OpenSSL AES-NI), Rust `1.89.0` (release, `opt-level = 3, lto = "thin", codegen-units = 1`)
+- **GPU:** NVIDIA GeForce RTX 3090 (compute capability `8.6`, `24,122.5 MiB` total VRAM, `936.2 GB/s` theoretical GDDR6X bandwidth)
+- **Runtimes:** CPU: Python `3.14.7`, `pytest 9.2.0`, NumPy `2.5`, `cryptography 50` (OpenSSL AES-NI), Rust `1.89.0` (release, `opt-level = 3, lto = "thin", codegen-units = 1`); GPU: Python `3.12.11`, PyTorch `2.9.0.dev20250705+cu129`, CUDA `12.9`
 - **Upstream `valargroup/ipir-sp` commit:** `791b528` (`simplepir-p14-v1`)
 
 ## Reproducible Commands
 
 ```bash
-python3 -m pytest -q    # 16 passed in 1.81s
-python3 bench.py        # full JSON suite + peak RSS (python + ipir-sp child)
+pip install -r requirements.txt
+python3 -m pytest -q            # 16 passed (skips live ipir-sp if unbuilt)
+python3 bench.py --skip-ipir-sp # CPU JSON suite + peak RSS
+python3 gpu/bench_pir.py        # RTX 3090 CUDA benchmark (requires CUDA GPU + PyTorch)
 ```
 
 ---
@@ -72,6 +74,33 @@ Measured via `python3 bench.py` invoking `valargroup/ipir-sp` (`target/release/e
 | `16,384 × 8,192` | `0.145 ms` | `6.06 ms` | `11.32 ms` | `0.541 ms` | `41` |
 
 **Note on cache residency & scaling:** At `8–256 MiB` (`u16`), `matvec_ms` scales nearly linearly with rows (`0.25 → 1.51 → 2.97 → 6.06 ms`) and sustains **~41–42 GiB/s** on 16 threads. At larger multi-GB databases (like upstream's 1.8 GiB deployed snapshot on Xeon Platinum 8358), DRAM bandwidth dominates rather than L3 cache.
+
+---
+
+## RTX 3090 Single-Server GPU Backend (`gpu/`)
+
+Measured via `python3 gpu/bench_pir.py` on `NVIDIA GeForce RTX 3090` (`24,122.5 MiB` VRAM, CUDA `12.9`, PyTorch `2.9.0.dev20250705+cu129`). Full raw JSON: [`gpu/bench_results.json`](../gpu/bench_results.json).
+
+**Exactness verification:** `random_multichunk_diff_words = 0`, `adversarial_saturation_diff_words = 0`, `simplepir_recovery_bit_errors = 0` (512 bytes recovered), `batch8_diff_words = 0`, **`all_passed = true`**.
+
+| DB Size | Shape (`rows × cols`) | Chunks | E2E `B=1` med (GB/s) | Pre-packed `B=1` med (GB/s) | E2E `B=8` med (eff. GB/s) | Pre-packed `B=8` (eff. GB/s) | Wire `B=1` (up+down) | Peak VRAM |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `256 MiB` | `8,192 × 32,768` | `1` | `0.76 ms` (`354.5`) | `0.39 ms` (`690.8`) | `0.77 ms` (`2,794.3`) | `0.41 ms` (`5,295.8`) | `163,840 B` | `328.4 MiB` |
+| `1 GiB` | `32,768 × 32,768` | `1` | `1.85 ms` (`581.3`) | `1.44 ms` (`744.2`) | `1.95 ms` (`4,409.3`) | `1.46 ms` (`5,870.3`) | `262,144 B` | `1,288.4 MiB` |
+| **`4 GiB`** | `131,072 × 32,768` | `2` | **`6.50 ms` (`660.5`)** | `5.72 ms` (`751.1`) | `6.54 ms` (`5,251.9`) | `5.80 ms` (`5,922.1`) | `655,360 B` | `4,616.4 MiB` |
+| `8 GiB` | `262,144 × 32,768` | `4` | `12.45 ms` (`689.8`) | `11.42 ms` (`752.2`) | `12.70 ms` (`5,410.0`) | `11.52 ms` (`5,966.3`) | `1,179,648 B` | `8,712.4 MiB` |
+| `12 GiB` | `393,216 × 32,768` | `6` | `18.37 ms` (`701.5`) | `17.07 ms` (`754.9`) | `18.91 ms` (`5,452.2`) | `17.57 ms` (`5,867.7`) | `1,703,936 B` | `12,808.4 MiB` |
+| **`16 GiB`** | `524,288 × 32,768` | `8` | **`24.32 ms` (`706.3`)** | **`22.57 ms` (`761.2`)** | **`25.03 ms` (`5,490.4`)** | **`23.24 ms` (`5,913.3`)** | `2,228,224 B` | `16,904.4 MiB` |
+
+### Extrapolations to 16 TB (Not Measured)
+
+Derived linearly from the measured `16 GiB` RTX 3090 E2E bandwidth (`706.29 GB/s` at `B=1`, `5,490.38 GB/s` effective at `B=8`). **Excludes** inter-node network, PCIe/NVMe streaming, ring packing, and hint compression overhead:
+
+| Target Scale | Topology | Batch | Projected Latency (Linear Extrapolation) |
+| --- | --- | --- | --- |
+| `16 TB` | 1× RTX 3090 | `B=1` | `~22,653.6 ms` |
+| `16 TB` | **32× RTX 3090** | `B=1` | **`~707.9 ms`** |
+| `16 TB` | **32× RTX 3090** | `B=8` | **`~91.1 ms / query`** (effective) |
 
 ---
 

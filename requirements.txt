@@ -1,0 +1,4 @@
+# Minimal reproducible environment for DBovine (pytest + bench.py --skip-ipir-sp)
+numpy>=1.26
+cryptography>=42.0
+pytest>=8.0

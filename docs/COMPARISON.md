@@ -1,6 +1,6 @@
 # PIR Landscape Comparison
 
-An honest side-by-side matrix separating **public runnable code**, **trust models**, **hardware required**, and **measured local numbers vs. published paper claims**. Zero vaporware: every `dbovine` measurement below comes directly from [`docs/BENCHMARKS.md`](BENCHMARKS.md), security boundaries live in [`PROOFS.md`](../PROOFS.md#4-honest-security-boundaries), and full citations live in [`docs/CREDITS.md`](CREDITS.md).
+An honest side-by-side matrix separating **public runnable code**, **trust models**, **hardware required**, and **measured local numbers vs. published paper claims**. Zero vaporware: every `dbovine` measurement below comes directly from [`docs/BENCHMARKS.md`](BENCHMARKS.md) and [`gpu/bench_results.json`](../gpu/bench_results.json), security boundaries live in [`SECURITY.md`](../SECURITY.md) & [`PROOFS.md`](../PROOFS.md#4-honest-security-boundaries), and full citations live in [`docs/CREDITS.md`](CREDITS.md).
 
 ## Full Matrix
 
@@ -10,7 +10,7 @@ An honest side-by-side matrix separating **public runnable code**, **trust model
 | **`dbovine` (`dpf-sha256`)** | **Yes** ([MIT](../LICENSE), `dpf.py`) | 2 non-colluding servers + SHA-256 PRG | `0 KB` | Any CPU (Python stdlib only) | **Measured** ([BENCHMARKS.md](BENCHMARKS.md#end-to-end-suite-python3-benchpy)) | `31.36 ms` e2e / `578 B` wire / `7.97 MB/s` at `4,096 × 64 B` |
 | **`dbovine` (`simple-pir`)** | **Yes** ([MIT](../LICENSE), `simple_pir.py`) | 1 server + LWE mod `2^32` (demo `d=128`) | `O(sqrt(N))` (`512 KB` at `1M`) | 1× desktop CPU (NumPy) | **Measured** ([BENCHMARKS.md](BENCHMARKS.md#end-to-end-suite-python3-benchpy)) | `0.66 ms` srv / `0.87 ms` e2e / `8,192 B` wire / **`6.08 GB/s`** at `1M × 1 B` |
 | **`dbovine` (`ipir-sp`)** | **Yes** ([`ipir_sp_backend.py`](../ipir_sp_backend.py) + [`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp)) | 1 server + RLWE (`d=2048, q≈2^56, σ=6.4`) | `0 KB` (`c1` fetched once) | 1× desktop CPU (AVX-512, Rust release) | **Measured** ([BENCHMARKS.md](BENCHMARKS.md#ipir-sp-single-server-rust-backend)) | `13.01 ms` srv / `29.76 ms` e2e / `148,480 B` wire / **`42.12 GiB/s`** matvec at `128 MiB` u16 |
-| **`dbovine` (RTX 3090 note)** | Planned / **not yet built** | 1 server (future CUDA target) | TBD | 1× consumer GPU (24 GB VRAM) | **Not measured** | No numbers claimed — CPU backends above are what actually run today |
+| **`dbovine` (`gpu`, RTX 3090)** | **Yes** ([MIT](../LICENSE), [`gpu/pir_kernel.py`](../gpu/pir_kernel.py)) | 1 server + LWE mod `2^32` (0-bit error verified) | `O(sqrt(N))` | 1× NVIDIA RTX 3090 (24 GB GDDR6X, CUDA 12.9) | **Measured** ([BENCHMARKS.md](BENCHMARKS.md#rtx-3090-single-server-gpu-backend-gpu)); 16 TB **extrapolated** | **`6.50 ms` / `660.5 GB/s`** (4 GiB); **`24.32 ms` / `706.3 GB/s`** (`761.2` pre-packed, 16 GiB); `B=8`: **`25.03 ms` / `5,490.4 GB/s` eff.** (32× 3090 16 TB linear extrap.: `~707.9 ms` `B=1` / `~91.1 ms/q` `B=8`, excl. net/PCIe/hint) |
 | **BevoDB** ([arXiv:2612.27817](https://arxiv.org/abs/2612.27817)) | **None linked** in v1 PDF | 1 logical server (32 shards, circular RLWE) | `0 KB` | **32× AWS `m7a.48xlarge`** (6,144 vCPUs, 24 TB DDR5, 50 Gbit/s) | **Paper claim** | `952.40 ± 3.65 ms` e2e / `914 KB` wire at `16 TB`; `922 ms` / `645 GB/s` scan at `512 GB` |
 | **[`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp)** | **Yes** (`MIT OR Apache-2.0`, Rust) | 1 server + RLWE (`InspiRING.Pack`) | `0 KB` (`c1` once) | Xeon Platinum 8358 (8 cores, AVX-512) | **Upstream report** | `122 ms` srv (`52 ms` matvec, `67 ms` pack) / `318,464 B` wire at `28,672 × 32,768` (`49.9M` records) |
 | **[`google/hintless_pir`](https://github.com/google/hintless_pir)** | **Yes** (`Apache-2.0`, C++ / Bazel) | 1 server + LWE/RLWE (`LinPIR`) | `0 KB` | CPU (Clang, Eigen, Highway SIMD) | **Paper / repo** ([ePrint 2023/1733](https://eprint.iacr.org/2023/1733)) | Eliminates SimplePIR's offline client hint via RLWE-based `LinPIR` outsourcing |
@@ -23,9 +23,10 @@ An honest side-by-side matrix separating **public runnable code**, **trust model
 
 ## How to Pick a Backend
 
+- **Need multi-GB single-server throughput on a consumer GPU?** Run `dbovine` with `gpu/` ([`docs/BENCHMARKS.md`](BENCHMARKS.md#rtx-3090-single-server-gpu-backend-gpu)) — measured `706.3 GB/s` e2e (`761.2 GB/s` pre-packed) at `16 GiB`, `0-bit` error on RTX 3090.
 - **Need zero client hints *and* a single server on CPU today?** Run `dbovine` with `ipir-sp` ([`docs/BENCHMARKS.md`](BENCHMARKS.md#ipir-sp-single-server-rust-backend)) — real Rust AVX-512 code, `42.12 GiB/s` matvec on a single desktop chip.
 - **Need minimal wire bytes (`< 1 KB`) with two independent operators?** Run `dbovine` with `dpf-aes` (`578 B` at `4,096 × 64 B`, zero hints).
 - **Need sub-millisecond single-server experimentation in pure Python?** Run `simple_pir.py` (`0.66 ms` server / `6.08 GB/s` at `1M × 1 B`, accepting an `O(sqrt(N))` offline hint).
-- **Targeting GPU tensor cores?** Evaluate [`sidsabh/sandwichpir`](https://github.com/sidsabh/sandwichpir) (runnable CUDA code with CPU fallback).
+- **Targeting GPU tensor cores with zero client hints?** Also evaluate [`sidsabh/sandwichpir`](https://github.com/sidsabh/sandwichpir) (runnable CUDA code with CPU fallback).
 - **Minimizing client upload bandwidth above all else?** Read [Pirouette (`PoPETS 2026`)](https://petsymposium.org/popets/2026/popets-2026-0045.php) (`36 B` queries).
-- **Checking cryptographic assumptions & caveats first?** Read [`PROOFS.md`](../PROOFS.md#4-honest-security-boundaries).
+- **Checking cryptographic assumptions & caveats first?** Read [`SECURITY.md`](../SECURITY.md) & [`PROOFS.md`](../PROOFS.md#4-honest-security-boundaries).

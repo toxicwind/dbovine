@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="DBovine — Multi-Backend Private Information Retrieval — Zero Vaporware">
+  <defs>
+    <pattern id="bg-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#161b22" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow-blue" cx="22%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#58a6ff" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0a0e14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-right" cx="84%" cy="52%" r="36%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.16"/>
+      <stop offset="65%" stop-color="#1f6feb" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0a0e14" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neon" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background & subtle #161b22 grid -->
+  <rect width="1200" height="320" rx="14" fill="#0a0e14"/>
+  <rect width="1200" height="320" rx="14" fill="url(#bg-grid)"/>
+  <rect width="1200" height="320" rx="14" fill="url(#glow-blue)"/>
+  <rect width="1200" height="320" rx="14" fill="url(#glow-right)"/>
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="13.5" fill="none" stroke="#21262d" stroke-width="1"/>
+
+  <!-- Left graphic: Glowing DPF Binary Tree (BGI 2016 GGM) -->
+  <g transform="translate(56, 48)" filter="url(#neon)" stroke-linecap="round">
+    <!-- Inactive branches -->
+    <g stroke="#284b73" stroke-width="1.4" opacity="0.85">
+      <line x1="112" y1="24" x2="56" y2="82"/>
+      <line x1="56" y1="82" x2="28" y2="144"/>
+      <line x1="56" y1="82" x2="84" y2="144"/>
+      <line x1="168" y1="82" x2="196" y2="144"/>
+      <line x1="28" y1="144" x2="12" y2="206"/>
+      <line x1="28" y1="144" x2="44" y2="206"/>
+      <line x1="84" y1="144" x2="68" y2="206"/>
+      <line x1="84" y1="144" x2="100" y2="206"/>
+      <line x1="140" y1="144" x2="124" y2="206"/>
+      <line x1="196" y1="144" x2="180" y2="206"/>
+      <line x1="196" y1="144" x2="212" y2="206"/>
+    </g>
+    <!-- Active target path α -->
+    <g stroke="#58a6ff" stroke-width="2.4">
+      <line x1="112" y1="24" x2="168" y2="82"/>
+      <line x1="168" y1="82" x2="140" y2="144"/>
+      <line x1="140" y1="144" x2="156" y2="206"/>
+    </g>
+    <!-- Inactive nodes -->
+    <g fill="#0d1520" stroke="#386699" stroke-width="1.4">
+      <circle cx="56" cy="82" r="5"/>
+      <circle cx="28" cy="144" r="4"/>
+      <circle cx="84" cy="144" r="4"/>
+      <circle cx="196" cy="144" r="4"/>
+      <circle cx="12" cy="206" r="3"/>
+      <circle cx="44" cy="206" r="3"/>
+      <circle cx="68" cy="206" r="3"/>
+      <circle cx="100" cy="206" r="3"/>
+      <circle cx="124" cy="206" r="3"/>
+      <circle cx="180" cy="206" r="3"/>
+      <circle cx="212" cy="206" r="3"/>
+    </g>
+    <!-- Active path nodes -->
+    <g fill="#58a6ff" stroke="#a5d6ff" stroke-width="1.4">
+      <circle cx="112" cy="24" r="6"/>
+      <circle cx="168" cy="82" r="5.5"/>
+      <circle cx="140" cy="144" r="5"/>
+      <circle cx="156" cy="206" r="6" filter="url(#soft-glow)"/>
+    </g>
+    <text x="112" y="232" text-anchor="middle" fill="#6e7681" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.2">DPF-FSS TREE</text>
+  </g>
+
+  <!-- Right graphic: Matrix-Scan Grid (SimplePIR / ipir-sp) -->
+  <g transform="translate(918, 58)">
+    <!-- Outer frame -->
+    <rect x="0" y="0" width="216" height="186" rx="8" fill="#0d1117" fill-opacity="0.72" stroke="#21262d" stroke-width="1.2"/>
+    <!-- Highlighted scan row -->
+    <rect x="12" y="76" width="192" height="24" rx="4" fill="#58a6ff" fill-opacity="0.14" stroke="#58a6ff" stroke-opacity="0.55" stroke-width="1"/>
+    <!-- Matrix cells (6 rows x 7 cols) -->
+    <g fill="#161b22" stroke="#263345" stroke-width="1">
+      <!-- Row 0 -->
+      <rect x="16" y="16" width="22" height="18" rx="3"/><rect x="44" y="16" width="22" height="18" rx="3"/><rect x="72" y="16" width="22" height="18" rx="3"/><rect x="100" y="16" width="22" height="18" rx="3"/><rect x="128" y="16" width="22" height="18" rx="3"/><rect x="156" y="16" width="22" height="18" rx="3"/><rect x="184" y="16" width="22" height="18" rx="3"/>
+      <!-- Row 1 -->
+      <rect x="16" y="46" width="22" height="18" rx="3"/><rect x="44" y="46" width="22" height="18" rx="3" fill="#1b2c42"/><rect x="72" y="46" width="22" height="18" rx="3"/><rect x="100" y="46" width="22" height="18" rx="3"/><rect x="128" y="46" width="22" height="18" rx="3" fill="#1b2c42"/><rect x="156" y="46" width="22" height="18" rx="3"/><rect x="184" y="46" width="22" height="18" rx="3"/>
+      <!-- Row 2 (active scan row) -->
+      <rect x="16" y="79" width="22" height="18" rx="3" fill="#1f3b5c" stroke="#58a6ff" stroke-opacity="0.6"/>
+      <rect x="44" y="79" width="22" height="18" rx="3" fill="#1f3b5c" stroke="#58a6ff" stroke-opacity="0.6"/>
+      <rect x="72" y="79" width="22" height="18" rx="3" fill="#264b75" stroke="#58a6ff" stroke-opacity="0.7"/>
+      <rect x="100" y="79" width="22" height="18" rx="3" fill="#264b75" stroke="#58a6ff" stroke-opacity="0.7"/>
+      <rect x="128" y="79" width="22" height="18" rx="3" fill="#58a6ff" stroke="#a5d6ff" filter="url(#neon)"/>
+      <rect x="156" y="79" width="22" height="18" rx="3" fill="#264b75" stroke="#58a6ff" stroke-opacity="0.7"/>
+      <rect x="184" y="79" width="22" height="18" rx="3" fill="#1f3b5c" stroke="#58a6ff" stroke-opacity="0.6"/>
+      <!-- Row 3 -->
+      <rect x="16" y="112" width="22" height="18" rx="3"/><rect x="44" y="112" width="22" height="18" rx="3"/><rect x="72" y="112" width="22" height="18" rx="3" fill="#1b2c42"/><rect x="100" y="112" width="22" height="18" rx="3"/><rect x="128" y="112" width="22" height="18" rx="3"/><rect x="156" y="112" width="22" height="18" rx="3" fill="#1b2c42"/><rect x="184" y="112" width="22" height="18" rx="3"/>
+      <!-- Row 4 -->
+      <rect x="16" y="142" width="22" height="18" rx="3"/><rect x="44" y="142" width="22" height="18" rx="3"/><rect x="72" y="142" width="22" height="18" rx="3"/><rect x="100" y="142" width="22" height="18" rx="3" fill="#1b2c42"/><rect x="128" y="142" width="22" height="18" rx="3"/><rect x="156" y="142" width="22" height="18" rx="3"/><rect x="184" y="142" width="22" height="18" rx="3"/>
+    </g>
+    <!-- Active column hint line -->
+    <line x1="139" y1="10" x2="139" y2="176" stroke="#58a6ff" stroke-opacity="0.35" stroke-dasharray="3 3" stroke-width="1.2"/>
+    <text x="108" y="210" text-anchor="middle" fill="#6e7681" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11" letter-spacing="1.2">D · q MATRIX SCAN</text>
+  </g>
+
+  <!-- Center: Minimalist Wireframe Longhorn Emblem -->
+  <g transform="translate(600, 92)" filter="url(#neon)" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Horns curving outward and slightly upward -->
+    <path d="M -8 -6 C -22 -4, -38 -12, -52 -24 C -44 -8, -32 4, -14 6"/>
+    <path d="M 8 -6 C 22 -4, 38 -12, 52 -24 C 44 -8, 32 4, 14 6"/>
+    <!-- Minimal triangular skull / snout -->
+    <path d="M -14 6 L -10 24 L 0 32 L 10 24 L 14 6 L 8 -6 L -8 -6 Z"/>
+    <!-- Forehead line -->
+    <line x1="-11" y1="4" x2="11" y2="4" stroke-opacity="0.7" stroke-width="1.2"/>
+  </g>
+
+  <!-- Center Wordmark & Subtitle -->
+  <text x="600" y="186" text-anchor="middle" fill="#f0f6fc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.5">dbovine</text>
+  <text x="600" y="220" text-anchor="middle" fill="#8b949e" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="400" letter-spacing="0.2">Multi-Backend Private Information Retrieval — Zero Vaporware</text>
+
+  <!-- Compact pill labels -->
+  <g transform="translate(600, 252)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" text-anchor="middle">
+    <rect x="-218" y="-12" width="128" height="24" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+    <text x="-154" y="4" fill="#58a6ff">2-srv DPF-FSS</text>
+
+    <rect x="-74" y="-12" width="148" height="24" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+    <text x="0" y="4" fill="#58a6ff">1-srv SimplePIR</text>
+
+    <rect x="90" y="-12" width="128" height="24" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+    <text x="154" y="4" fill="#58a6ff">1-srv ipir-sp</text>
+  </g>
+</svg>
