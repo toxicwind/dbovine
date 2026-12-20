@@ -41,7 +41,7 @@ def test_private_lookup_exact_and_absent(tmp_path):
     entries, _, _ = _tree(tmp_path)
     got, comm = private_lookup(entries, "Widget.render", kind="def")
     plain = next(e for e in entries if e["symbol"] == "Widget.render")
-    assert got == plain and comm == 32 + 2 * REC
+    import dpf; k0, k1 = dpf.gen(len(entries), 0); assert got == plain and comm == len(k0) + len(k1) + 2 * REC
     assert private_lookup(entries, "no.such.symbol") == (None, 0)
     assert len(encode(plain)) == REC
 

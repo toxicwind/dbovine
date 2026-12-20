@@ -1,6 +1,13 @@
-"""Code race: every PIR route, same DB, first-valid + table. No vaporware."""
-import time, subprocess, sys
-routes=[("xor-mask","pir.py"),("dpf-seed","pir_np.py"),("matrix","pir_matrix.py")]
-for name,f in routes:
-    t=time.time(); r=subprocess.run([sys.executable,f],capture_output=True,text=True); dt=time.time()-t
-    print(f"== {name} wall={dt*1000:.0f}ms rc={r.returncode}\n{r.stdout.strip()}")
+"""Code race: honest XOR baseline, real GGM/FSS DPF PIR, and O(sqrt(n)) matrix PIR."""
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+routes = [("pir-xor-and-dpf-fss", "pir.py"), ("matrix", "pir_matrix.py")]
+for name, f in routes:
+    t = time.perf_counter()
+    r = subprocess.run([sys.executable, os.path.join(HERE, f)], cwd=HERE, capture_output=True, text=True)
+    dt = (time.perf_counter() - t) * 1000
+    print(f"== {name} wall={dt:.0f}ms rc={r.returncode}\n{r.stdout.strip()}")
