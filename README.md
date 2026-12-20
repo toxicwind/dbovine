@@ -28,6 +28,8 @@ No illusions, no cherry-picking: **published paper numbers** are separated from 
 | **Parameter security** | 131-bit classical (Lattice Estimator), `δ ≤ 2^-138` | Demo/bench defaults — see honest boundaries in [PROOFS.md](PROOFS.md#4-honest-security-boundaries) |
 | **Status** | Published PDF (Dec 17, 2026) | **Measured live on commodity hardware** — full logs in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 
+For the full 14-row landscape comparison (`dbovine`, BevoDB, `ipir-sp`, `hintless_pir`, `simplepir`, `spiral`, SandwichPIR, VIPIR, Pirouette, IM-PIR), see [docs/COMPARISON.md](docs/COMPARISON.md).
+
 ---
 
 ## Architecture
@@ -105,6 +107,7 @@ python3 ipir_sp_backend.py --rows 8192 --cols 8192 --profile p14 --samples 5
 | [PROOFS.md](PROOFS.md) | Formal math, correctness invariants, PRG & LWE/RLWE assumptions, honest security boundaries |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Module layout, wire-byte breakdown, backend dispatch, HTTP & MCP interfaces |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Exact host specs, reproducible commands, full measured tables & BevoDB comparison |
+| [docs/COMPARISON.md](docs/COMPARISON.md) | Full PIR landscape matrix (public code, trust model, hardware, measured vs. paper claims) |
 | [docs/CREDITS.md](docs/CREDITS.md) | Upstream repos, verified paper deep links (arXiv/ePrint/DOI), licenses, built-here vs. reused |
 
 ---
