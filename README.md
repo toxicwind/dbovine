@@ -18,6 +18,6 @@ matrix    16M rec/1GB  1455ms comm 520KB  ok=True
 | matrix | O(√n) | matvec | scan winner |
 | folding | next | next | paper gap |
 ## Why
-Cell queries pens privately: pens never learns which record. Reverse-LSP/AST index + DoH transport next, paper missed both.
+Cell queries pens privately: pens never learns which record. Reverse-LSP/AST index is live: `python3 ast_index.py [root] [symbol]` indexes real definitions, calls, refs, and imports (not definitions-only) and privately PIR-retrieves a symbol row via DPF shares, comm 416B. DoH transport next, paper missed both.
 Proofs: [PROOFS.md](PROOFS.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · MIT
 ⭐ Star if vaporware papers annoy you too.
