@@ -47,7 +47,7 @@ def test_private_lookup_exact_and_absent(tmp_path):
 
 
 def test_encode_long_qualified_symbol():
-    # Real pens product tree has 123-char qualified defs; record must not crash.
+    # Real Python source trees has 123-char qualified defs; record must not crash.
     import json
     e = {"kind": "def", "line": 1, "col": 0, "scope": "A" * 80,
          "path": "some/deep/" * 12 + "mod.py",

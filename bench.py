@@ -2,23 +2,25 @@
 """Reproducible single-command benchmark suite for dbovine.
 
 Reports real measured p50/p95 latency, wire bytes (up/down), hint bytes,
-and scan throughput (MB/s) across:
-  1. xor-mask   (2-server honest O(n) baseline)
-  2. dpf-sha256 (2-server BGI 2016 DPF-FSS, SHA-256 reference PRG)
-  3. dpf-aes    (2-server BGI 2016 DPF-FSS, hardware AES-NI batched PRG)
-  4. simple-pir (1-server LWE/SimplePIR, ZERO non-collusion assumption)
+and scan throughput across:
+  1. dpf-sha256 (2-server BGI 2016 DPF-FSS, SHA-256 reference PRG)
+  2. dpf-aes    (2-server BGI 2016 DPF-FSS, hardware AES-NI batched PRG)
+  3. simple-pir (1-server LWE/SimplePIR, NumPy mod 2^32, ZERO non-collusion)
+  4. ipir-sp    (1-server SimplePIR + InspiRING.Pack Rust backend, ZERO hints,
+                 included automatically when valargroup/ipir-sp release binary
+                 is available)
 """
 from __future__ import annotations
 
+import argparse
 import json
-import os
 import resource
-import statistics
 import time
 
 import numpy as np
 
 import dpf
+import ipir_sp_backend
 import pir
 import pir_server
 import simple_pir
@@ -108,6 +110,11 @@ def bench_simple_pir(n: int, d: int = 128, iters: int = 5) -> dict:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="dbovine reproducible benchmark suite")
+    parser.add_argument("--skip-ipir-sp", action="store_true", help="Skip Rust ipir-sp backend even if present")
+    parser.add_argument("--quick", action="store_true", help="Run only the smallest ipir-sp shape")
+    args = parser.parse_args()
+
     rows = []
     for n in [256, 1024, 4096]:
         rows.append(bench_dpf(n, "sha256", iters=5))
@@ -117,8 +124,13 @@ def main() -> None:
     for n in [1 << 16, 1 << 20]:
         rows.append(bench_simple_pir(n, d=128, iters=5))
 
+    if not args.skip_ipir_sp and ipir_sp_backend.is_available():
+        shapes = [(2048, 2048)] if args.quick else [(2048, 2048), (4096, 8192), (8192, 8192), (16384, 8192)]
+        for r, c in shapes:
+            rows.append(ipir_sp_backend.run_once(rows=r, cols=c, profile="p14", samples=5))
+
     rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
-    print(f"Peak RSS: {rss_mb:.1f} MB")
+    print(f"Peak RSS (python): {rss_mb:.1f} MB")
     print(json.dumps(rows, indent=2))
 
 

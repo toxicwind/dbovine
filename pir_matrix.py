@@ -1,7 +1,7 @@
 import numpy as np,time,os,hashlib
 # Matrix PIR: DB n x rec reshaped sqrt(n) x sqrt(n)*rec; query = selection row.
 # Comm O(sqrt(n)) not O(n); scan is one matvec. Reverse-LSP/AST: rows = symbols,
-# record = definition location; cell queries symbol privately from pens index.
+# record = definition location; cell queries symbol privately from code index.
 def bench(n=1_000_000,rec=64):
     s=int(n**0.5); db=np.random.default_rng(3).integers(0,256,(s,s*rec),dtype=np.uint8)
     idx=n//3; r,c=divmod(idx,s)

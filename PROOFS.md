@@ -1,43 +1,81 @@
-# Proofs & Measured Benchmarks
+# Proofs, Assumptions & Honest Security Boundaries
 
-All local numbers below are measured directly on this repo (`AMD Ryzen 7 8700F 8-Core`, Python 3.14, NumPy 2.5, `cryptography` 50 / OpenSSL AES-NI) via `python3 bench.py` and `python3 -m pytest -q` (13 passed in 0.50s, peak RSS `64.1 MB`). Published paper numbers are separated explicitly below and are **not** claimed as results of this repo.
+This document states the mathematical invariants implemented in **DBovine**, separates **measured local results** from **published external literature**, and explicitly documents where benchmark/demo parameters fall short of production cryptographic security.
 
-## 1. Isolated PRG / `dpf.eval_all` Speedup (AES-128-ECB MMO vs SHA-256)
+---
 
-| Domain `N` | `dpf.eval_all` (`sha256` ref) | `dpf.eval_all` (`aes` AES-NI batched) | Speedup |
-| --- | --- | --- | --- |
-| `1,024` | `2.36 ms` | `0.43 ms` | **5.5x** |
-| `4,096` | `7.03 ms` | `0.66 ms` | **10.6x** |
-| `16,384` | `31.09 ms` | `2.15 ms` | **14.5x** |
+## 1. Two-Server DPF-FSS (`dpf.py`, `pir.py`, `pir_server.py`)
 
-## 2. End-to-End Measured Suite (`python3 bench.py`)
+Implements the 2-party Distributed Point Function / Function Secret Sharing construction of Boyle, Gilboa, and Ishai ([ACM CCS 2016](https://doi.org/10.1145/2976749.2978429)).
 
-| Route | Servers | `N` | `rec_b` | p50 Latency | p95 Latency | Wire Bytes (up+down) | Hint Size | Scan Throughput |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `dpf-sha256` | 2 (non-colluding) | `256` | `64 B` | `1.44 ms` | `2.12 ms` | `442 B` | `0 KB` | `10.88 MB/s` |
-| `dpf-aes` | 2 (non-colluding) | `256` | `64 B` | `1.12 ms` | `2.01 ms` | `442 B` | `0 KB` | `13.93 MB/s` |
-| `dpf-sha256` | 2 (non-colluding) | `1,024` | `64 B` | `5.53 ms` | `5.61 ms` | `510 B` | `0 KB` | `11.30 MB/s` |
-| `dpf-aes` | 2 (non-colluding) | `1,024` | `64 B` | `3.30 ms` | `3.43 ms` | `510 B` | `0 KB` | `18.94 MB/s` |
-| `dpf-sha256` | 2 (non-colluding) | `4,096` | `64 B` | `21.69 ms` | `23.98 ms` | `578 B` | `0 KB` | `11.53 MB/s` |
-| `dpf-aes` | 2 (non-colluding) | `4,096` | `64 B` | `11.59 ms` | `13.16 ms` | `578 B` | `0 KB` | `21.57 MB/s` |
-| `dpf-aes` | 2 (non-colluding) | `16,384` | `64 B` | `47.55 ms` | `49.67 ms` | `646 B` | `0 KB` | `21.03 MB/s` |
-| `dpf-aes` | 2 (non-colluding) | `65,536` | `64 B` | `185.03 ms` | `186.22 ms` | `714 B` | `0 KB` | `21.62 MB/s` |
-| `simple-pir` | **1** (no non-collusion) | `65,536` | `1 B` | `0.10 ms` (`0.04 ms` srv) | `0.23 ms` | `2,048 B` | `128.0 KB` | **6,892.9 MB/s** |
-| `simple-pir` | **1** (no non-collusion) | `1,048,576` | `1 B` | `0.70 ms` (`0.55 ms` srv) | `0.78 ms` | `8,192 B` | `512.0 KB` | **7,222.9 MB/s** |
+### Correctness Invariant
 
-- **2-server DPF key-scaling invariant:** each `4x` jump in `N` adds `2` GGM levels across `2` keys at `17 B` per level (`16 B` CW seed + `1 B` packed control bits) = **`68 B`**.
-- **2-process loopback HTTP (`pir_server.py`, `N=4,096`, `rec=64 B`):** `ok: true`, `time_ms: 38.37`, `key_bytes: 450`, `answer_bytes: 128`, `wire_bytes: 578` (zero shared memory).
-- **Cross-host 2-server verification (2 distinct Linux hosts, `N=4,096`, `rec=64 B`, stdlib SHA-256):** `ok: true`, `12.53 ms` host A compute, `31.09 ms` host B compute (Python 3.6), `180.99 ms` remote RTT+compute, `wire_bytes: 578`.
-- **Legacy cleanup (2026-12-20):** removed superseded `pir_np.py` and `bench_real.py` scripts from the repository.
+For target index $\alpha \in \{0, 1\}^n$ ($N = 2^n$) and payload $1 \in \mathbb{F}_2$:
 
-## 3. Published Paper Reference Numbers (External Work, Not This Repo)
+- `Gen(1^λ, α, 1) -> (k_0, k_1)` constructs two GGM binary trees of depth $n$ from independent root seeds $s_0^{(0)}, s_1^{(0)} \in \{0,1\}^{128}$ with initial control bits $t_0^{(0)} = 0, t_1^{(0)} = 1$.
+- At each level $i \in [0, n)$, both trees share the same correction word $CW^{(i)} = (s_{CW}^{(i)}, t_{CW,L}^{(i)}, t_{CW,R}^{(i)})$.
+- **Invariant:** On every off-path node $v$, $(s_0(v), t_0(v)) = (s_1(v), t_1(v))$, so their outputs cancel under XOR. On the unique target path node $v^*$, $t_0(v^*) \oplus t_1(v^*) = 1$, forcing the final outputs to satisfy:
+  $$\mathrm{Eval}(0, k_0, x) \oplus \mathrm{Eval}(1, k_1, x) = \begin{cases} 1 & \text{if } x = \alpha \\ 0 & \text{otherwise} \end{cases}$$
+- **Exact wire-byte scaling:** Each level stores `16 B` ($s_{CW}$) + `1 B` (packed control bits) = `17 B` per key. Across 2 keys, quadrupling $N$ ($\Delta n = 2$) adds exactly $2 \times 2 \times 17 = 68\text{ B}$. This matches our measured wire bytes identically:
+  - $N = 256 \to 442\text{ B}$
+  - $N = 1{,}024 \to 510\text{ B}$ ($+68\text{ B}$)
+  - $N = 4{,}096 \to 578\text{ B}$ ($+68\text{ B}$)
+  - $N = 16{,}384 \to 646\text{ B}$ ($+68\text{ B}$)
+  - $N = 65{,}536 \to 714\text{ B}$ ($+68\text{ B}$)
 
-| Paper | Model | Trust Assumption | Client Hints | Reported Headline | Public Code? |
-| --- | --- | --- | --- | --- | --- |
-| **BevoDB** (Mathai, Chen, Wu, Chidambaram, UT Austin, Dec 2026, [arXiv:2612.27817](https://arxiv.org/abs/2612.27817)) | Single logical server, 32 CPU shards (Rust, `BevoPIR`: scan-pack-fold) | Computational (no non-collusion) | None | 16 TB across 32 CPU servers: `952 ms`, `914 KB` comm | None linked |
-| **DBovine** (this repo) | 2-server BGI 2016 DPF-FSS (`dpf.py`, AES-NI) **+** 1-server SimplePIR (`simple_pir.py`, LWE mod `2^32`) | 2 non-colluding **or** 1 server + LWE | `0 KB` (DPF) / `512 KB` at `1M` (SimplePIR) | `0.70 ms` / `8 KB` wire / **7.22 GB/s** (`simple-pir` 1M); `11.59 ms` / `578 B` wire (`dpf-aes` 4,096) | **Yes (MIT)** |
-| **Boyle, Gilboa, Ishai (2016)** ([ACM CCS 2016, doi:10.1145/2976749.2978429](https://doi.org/10.1145/2976749.2978429)) | 2-party DPF / FSS (`Gen`, `Eval`, GGM tree) | 2 non-colluding servers + PRG | None | ~4x smaller DPF keys than BGI 2015 | — |
-| **Chor, Goldreich, Kushilevitz, Sudan (1995/1998)** (FOCS 1995 / [JACM 1998, doi:10.1145/293347.293350](https://doi.org/10.1145/293347.293350)) | Multi-server IT-PIR | 2+ non-colluding replicated servers | None | Single-server IT-PIR requires `O(n)` comm; 2-server achieves `O(n^(1/3))` | — |
-| **SimplePIR** (Henzinger et al., USENIX Security 2023) | Single-server LWE PIR (`D @ q mod 2^32`) | Single server + LWE | Offline hint `H = D @ A` | Multi-GB/s per core with `O(sqrt(N))` online comm | — |
-| **HintlessPIR** (Li, Micciancio, Raykova, Schultz-Wu, CRYPTO 2024, [ePrint 2023/1733](https://eprint.iacr.org/2023/1733)) | Single-server RLWE/LWE PIR | Computational (lattice) | None | Removes offline client hints while improving over Spiral/TensorPIR | — |
-| **Corrigan-Gibbs & Kogan (2020)** (EUROCRYPT 2020, [ePrint 2019/1075](https://eprint.iacr.org/2019/1075)) | PIR with sublinear online time | 2 non-colluding / offline phase | Offline preprocessing | Optimal trade-off between comm and sublinear online server time | — |
+### PRG Instantiations
+
+1. **`prg="aes"` (default):** Fixed-key AES-128-ECB Matyas–Meyer–Oseas (MMO) / Davies–Meyer construction via OpenSSL AES-NI (`cryptography` package), computing:
+   $$G(s) = \mathrm{AES}_k(s \oplus 0) \oplus (s \oplus 0) \;\|\; \mathrm{AES}_k(s \oplus 1) \oplus (s \oplus 1)$$
+   Batched level-by-level across all active tree nodes for up to **14.5×** faster `eval_all()` than the SHA-256 reference.
+2. **`prg="sha256"` (reference):** Pure Python stdlib SHA-256 domain-separated PRG — zero external crypto dependencies, useful for auditing and legacy hosts.
+
+### Privacy Assumption
+
+A single key $k_b$ is computationally indistinguishable from random under PRG security. **Crucial requirement:** Server 0 and Server 1 must **not** collude. If both keys are combined, $\alpha$ is trivially recovered.
+
+---
+
+## 2. Single-Server SimplePIR (`simple_pir.py`)
+
+Implements the matrix-vector LWE PIR protocol of Henzinger et al. ([USENIX Security 2023](https://www.usenix.org/conference/usenixsecurity23/presentation/henzinger)) modulo $q = 2^{32}$.
+
+### Algebraic Correctness
+
+Let $D \in \mathbb{Z}_p^{\ell \times m}$ ($p = 256$, $\Delta = \lfloor 2^{32} / p \rfloor = 2^{24}$), public matrix $A \in \mathbb{Z}_q^{m \times d}$, and offline hint $H = D A \bmod q \in \mathbb{Z}_q^{\ell \times d}$.
+
+For target $(r, c)$ with secret $s \leftarrow \mathbb{Z}_q^d$ and small centered noise $e \in [-B, B]^m$:
+
+- Query: $q_{\text{vec}} = A s + e + \Delta \cdot u_c \bmod q$ (upload: $4m$ bytes)
+- Server answer: $\mathrm{ans} = D q_{\text{vec}} \bmod q$ (download: $4\ell$ bytes)
+- Client recovery:
+  $$\mathrm{ans}[r] - H[r] \cdot s = \Delta \cdot D[r, c] + \langle D[r], e \rangle \pmod{q}$$
+  Exact recovery succeeds whenever $|\langle D[r], e \rangle| < \Delta / 2 = 2^{23}$. With default $B = 3$, $p = 256$, and $m \le 1024$, the worst-case noise bound is $m \cdot p \cdot B \le 786{,}432 \ll 2^{23}$.
+
+---
+
+## 3. Single-Server `ipir-sp` (`ipir_sp_backend.py` + `valargroup/ipir-sp`)
+
+Integrates the Rust release binary from [`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp) (commit `791b528`), combining:
+
+- **First dimension:** SimplePIR-style parallel AVX-512 matrix-vector product over a `u16`-encoded database.
+- **Ring packing:** `InspiRING.Pack` (Algorithm 1 of [InsPIRe, ePrint 2025/1352](https://eprint.iacr.org/2025/1352)), uploading **two** key-switching matrices $(K_g, K_h)$ per query instead of CDKS's $\log d$ expansion matrices.
+- **Offline CRS preprocessing:** Shifts the snapshot-constant `c1` row and `digits_ntt` aggregate into a one-shot offline phase; clients fetch `c1` once (`14 KiB`–`56 KiB` for the benchmarked shapes) rather than per query.
+- **Measured correctness:** Every sample executed via `ipir_sp_backend.py` asserts exact equality (`decoded == expected[target]`) against the source database (`correct: true` across all 4 benchmarked shapes).
+
+---
+
+## 4. Honest Security Boundaries
+
+| Backend | Assumption | Known Limitations (Not Claimed as Production-Hardened) |
+| --- | --- | --- |
+| `dpf-aes`, `dpf-sha256` | 2 non-colluding servers + PRG | No malicious-client key verifiability (no verifiable DPF / VDPF). Python row-XOR loop caps throughput at `~12–21 MB/s`. |
+| `simple-pir` | 1 server + LWE mod $2^{32}$ | Default `d=128` and uniform bounded noise `B=3` are **benchmark/demo settings**, not 128-bit post-quantum LWE parameters. Requires offline client hint `H = D @ A` (`O(sqrt(N))`). |
+| `ipir-sp` (`simplepir-p14-v1`) | 1 server + RLWE ($d=2048, q\approx 2^{56}, \sigma=6.4$) | Per upstream [`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp) README: the discrete Gaussian CDF approximation aligns with YPIR conventions, **but does not itself establish a formal 128-bit security proof** for the single-CRT `InspiRING` construction. PIR provides query privacy, not authenticated database contents. |
+| `ast_index.py` | Local index + DPF-FSS | Parses Python (`.py`) only; resolves symbol name to `idx` locally for demonstration rather than full keyword-PIR. |
+
+---
+
+## 5. Measured Local Results vs. Published Literature
+
+All numbers under **DBovine** are measured directly on this repo via `python3 bench.py` (`AMD Ryzen 7 8700F`, 8C/16T AVX-512, CachyOS Linux 7.3.8). External paper numbers are cited verbatim from their primary publications and are **not** claimed as results of this repository. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the full breakdown and [docs/CREDITS.md](docs/CREDITS.md) for verified links.
