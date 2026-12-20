@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Run test suite
+        run: python -m pytest -q
+      - name: Smoke-check benchmark runner (without Rust backend)
+        run: python bench.py --skip-ipir-sp --dpf-sizes 256 --simple-sizes 65536 --samples 1
+
+  hygiene:
+    name: privacy & link hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check for private paths or LAN IPs
+        run: |
+          if git grep -nE '(/home/toxic|/Users/|10\.0\.0\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+)' -- . ':!.github/workflows/ci.yml'; then
+            echo "Found potential private path or LAN/tailnet IP in tracked files."
+            exit 1
+          fi
+      - name: Verify relative Markdown links
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys
+
+          root = pathlib.Path(".")
+          broken = []
+          link_re = re.compile(r'\]\(([^)]+)\)')
+
+          for md in sorted(root.rglob("*.md")):
+              text = md.read_text(encoding="utf-8")
+              for raw in link_re.findall(text):
+                  target = raw.split("#", 1)[0].strip()
+                  if not target or "://" in target or target.startswith("mailto:"):
+                      continue
+                  resolved = (md.parent / target).resolve()
+                  if not resolved.exists():
+                      broken.append(f"{md}: {raw} -> missing")
+
+          if broken:
+              print("\n".join(broken))
+              sys.exit(1)
+          print("All relative Markdown links resolved.")
+          PY
