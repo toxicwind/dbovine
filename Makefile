@@ -1,6 +1,10 @@
+.PHONY: test bench index
+
 test:
-	python3 race.py
+	python3 -m pytest -q
+
 bench:
-	python3 bench_real.py
+	python3 race.py
+
 index:
 	python3 ast_index.py .
