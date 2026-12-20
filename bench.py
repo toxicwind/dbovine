@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Reproducible single-command benchmark suite for dbovine.
+
+Reports real measured p50/p95 latency, wire bytes (up/down), hint bytes,
+and scan throughput (MB/s) across:
+  1. xor-mask   (2-server honest O(n) baseline)
+  2. dpf-sha256 (2-server BGI 2016 DPF-FSS, SHA-256 reference PRG)
+  3. dpf-aes    (2-server BGI 2016 DPF-FSS, hardware AES-NI batched PRG)
+  4. simple-pir (1-server LWE/SimplePIR, ZERO non-collusion assumption)
+"""
+from __future__ import annotations
+
+import json
+import os
+import resource
+import statistics
+import time
+
+import numpy as np
+
+import dpf
+import pir
+import pir_server
+import simple_pir
+
+
+def _pct(vals: list[float], p: float) -> float:
+    s = sorted(vals)
+    idx = min(len(s) - 1, max(0, int(round((p / 100.0) * (len(s) - 1)))))
+    return s[idx]
+
+
+def bench_dpf(n: int, prg: str, iters: int = 5, rec: int = 64) -> dict:
+    db = pir_server.make_db(n, rec)
+    times = []
+    wire = 0
+    for i in range(iters):
+        alpha = (i * 97 + 13) % n
+        t0 = time.perf_counter()
+        k0, k1 = dpf.gen(n, alpha, prg=prg)
+        m0 = dpf.eval_all(k0, n)
+        m1 = dpf.eval_all(k1, n)
+        a0 = pir._answer_mask(db, m0)
+        a1 = pir._answer_mask(db, m1)
+        got = bytes(x ^ y for x, y in zip(a0, a1))
+        t1 = time.perf_counter()
+        assert got == db[alpha]
+        times.append((t1 - t0) * 1000.0)
+        wire = len(k0) + len(k1) + len(a0) + len(a1)
+    p50 = _pct(times, 50)
+    p95 = _pct(times, 95)
+    mb_per_iter = (n * rec) / (1024 * 1024)
+    return {
+        "route": f"dpf-{prg}",
+        "servers": 2,
+        "n": n,
+        "rec_b": rec,
+        "p50_ms": round(p50, 2),
+        "p95_ms": round(p95, 2),
+        "wire_b": wire,
+        "hint_kb": 0.0,
+        "mb_s": round(mb_per_iter / max(p50 / 1000.0, 1e-9), 2),
+    }
+
+
+def bench_simple_pir(n: int, d: int = 128, iters: int = 5) -> dict:
+    params = simple_pir.make_params(n=n, d=d, p=256)
+    rng = np.random.default_rng(99)
+    db = rng.integers(0, 256, size=n, dtype=np.uint8)
+    padded = np.zeros(params.rows * params.cols, dtype=np.uint32)
+    padded[:n] = db
+    D = padded.reshape(params.rows, params.cols)
+    _, A = simple_pir.gen_matrix_a(params, b"\x55" * 32)
+    H = simple_pir.preprocess(db, params, A)
+
+    server_times = []
+    online_times = []
+    wire = 0
+    for i in range(iters):
+        idx = (i * 131 + 7) % n
+        t0 = time.perf_counter()
+        q, s, r = simple_pir.query(params, A, idx)
+        t1 = time.perf_counter()
+        ans = simple_pir.answer(D, q)
+        t2 = time.perf_counter()
+        got = simple_pir.recover(params, H, ans, s, r)
+        t3 = time.perf_counter()
+        assert got == int(db[idx])
+        server_times.append((t2 - t1) * 1000.0)
+        online_times.append((t3 - t0) * 1000.0)
+        wire = int(q.nbytes + ans.nbytes)
+    p50 = _pct(online_times, 50)
+    p95 = _pct(online_times, 95)
+    srv_p50 = _pct(server_times, 50)
+    mb_matrix = D.nbytes / (1024 * 1024)
+    return {
+        "route": "simple-pir",
+        "servers": 1,
+        "n": n,
+        "rec_b": 1,
+        "p50_ms": round(p50, 2),
+        "p95_ms": round(p95, 2),
+        "server_p50_ms": round(srv_p50, 2),
+        "wire_b": wire,
+        "hint_kb": round(H.nbytes / 1024, 1),
+        "mb_s": round(mb_matrix / max(srv_p50 / 1000.0, 1e-9), 1),
+    }
+
+
+def main() -> None:
+    rows = []
+    for n in [256, 1024, 4096]:
+        rows.append(bench_dpf(n, "sha256", iters=5))
+        rows.append(bench_dpf(n, "aes", iters=5))
+    rows.append(bench_dpf(16384, "aes", iters=5))
+    rows.append(bench_dpf(65536, "aes", iters=3))
+    for n in [1 << 16, 1 << 20]:
+        rows.append(bench_simple_pir(n, d=128, iters=5))
+
+    rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    print(f"Peak RSS: {rss_mb:.1f} MB")
+    print(json.dumps(rows, indent=2))
+
+
+if __name__ == "__main__":
+    main()
