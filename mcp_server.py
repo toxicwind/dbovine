@@ -16,12 +16,15 @@ TOOLS = [
     },
     {
         "name": "ast_index",
-        "description": "Build Python AST def/call/ref/import index and run real DPF-FSS private lookup.",
+        "description": "Build Python AST def/call/ref/import index; DPF-FSS private lookup or where-used refs.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "root": {"type": "string", "description": "Directory to index (default: dbovine repo)"},
                 "symbol": {"type": "string", "description": "Optional symbol name to retrieve"},
+                "mode": {"type": "string", "enum": ["lookup", "refs"],
+                         "description": "lookup = first exact row; refs = private where-used, all occurrences (leaf-suffix match)"},
+                "limit": {"type": "integer", "description": "Max rows for refs mode (default 32)"},
             },
         },
     },
@@ -52,6 +55,10 @@ def _handle_call(name: str, args: dict) -> tuple[dict | None, dict | None]:
         cmd.append(str(args.get("root") or HERE))
         if args.get("symbol"):
             cmd.append(str(args["symbol"]))
+        if args.get("mode") == "refs":
+            cmd.append("--refs")
+            if args.get("limit"):
+                cmd += ["--limit", str(int(args["limit"]))]
     else:
         return None, {"code": -32601, "message": f"Unknown tool: {name}"}
 

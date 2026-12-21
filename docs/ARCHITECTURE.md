@@ -12,7 +12,7 @@ DBovine provides a single benchmark and integration harness over three distinct 
 | `pir_matrix.py` | Square-root `O(sqrt(N))` matrix PIR route | Python |
 | `simple_pir.py` | Single-server LWE SimplePIR (`D @ q mod 2^32`, vectorized NumPy) | Python + NumPy |
 | `ipir_sp_backend.py` | Thin CLI/Python wrapper invoking the real `valargroup/ipir-sp` Rust release binary | Python subprocess wrapper -> Rust binary |
-| `ast_index.py` | Python AST symbol indexer with DPF-FSS lookup | Python `ast` |
+| `ast_index.py` | Python AST symbol indexer with DPF-FSS lookup + private where-used refs (--refs) | Python `ast` |
 | `bench.py` | Reproducible single-command benchmark suite (`p50`/`p95`, wire, hint, throughput, RSS) | Python |
 | `race.py` | Quick route comparison runner | Python |
 | `mcp_server.py` | Stdio JSON-RPC 2.0 MCP server exposing `pir_2proc`, `ast_index`, `race` | Python |

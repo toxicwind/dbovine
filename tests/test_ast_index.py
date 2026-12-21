@@ -1,6 +1,7 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from ast_index import build_index, encode, private_lookup, REC
+from ast_index import (build_index, encode, find_references,
+                       private_lookup, private_references, REC)
 
 SRC = '''
 import os
@@ -57,3 +58,28 @@ def test_encode_long_qualified_symbol():
     assert len(raw) == REC
     got = json.loads(raw.rstrip(b"\0"))
     assert got["symbol"].endswith("build_command")
+
+
+def test_find_references_leaf_suffix(tmp_path):
+    entries, _, _ = _tree(tmp_path)
+    refs = find_references(entries, "render")
+    kinds = {(e["kind"], e["symbol"]) for e in refs}
+    assert ("def", "Widget.render") in kinds and ("call", "w.render") in kinds
+    assert all(e["symbol"] == "render" or e["symbol"].endswith(".render") for e in refs)
+    assert [e["kind"] for e in find_references(entries, "render", kind="call")] == ["call"]
+    assert find_references(entries, "no.such") == []
+    # qualified query also suffix-matches the bare def
+    assert ("def", "main") in {(e["kind"], e["symbol"])
+                               for e in find_references(entries, "main")}
+
+
+def test_private_references_all_rows_and_comm(tmp_path):
+    entries, _, _ = _tree(tmp_path)
+    rows, comm, matched = private_references(entries, "render")
+    plain = find_references(entries, "render")
+    assert matched == len(plain) >= 2 and rows == plain
+    import dpf; k0, k1 = dpf.gen(len(entries), 0)
+    assert comm == matched * (len(k0) + len(k1) + 2 * REC)  # linear, honest
+    rows1, comm1, matched1 = private_references(entries, "render", limit=1)
+    assert (len(rows1), matched1) == (1, matched) and comm1 == comm // matched
+    assert private_references(entries, "no.such") == ([], 0, 0)
