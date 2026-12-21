@@ -7,3 +7,6 @@ dist/
 .venv/
 venv/
 ipir-sp-eval/
+
+# Uncustomized AURA template scratch (2026-12-21 sweep: zero DBovine refs; landed page is docs/index.html)
+site/
