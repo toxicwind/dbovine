@@ -7,6 +7,7 @@
 [![CI](https://github.com/toxicwind/dbovine/actions/workflows/ci.yml/badge.svg)](https://github.com/toxicwind/dbovine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Bun 1.4.6+](https://img.shields.io/badge/bun-1.4.6%2B-black.svg?logo=bun)](package.json)
 [![Rust backend: ipir-sp](https://img.shields.io/badge/rust%20backend-ipir--sp-orange.svg)](docs/CREDITS.md#upstream-code-reused)
 [![CUDA: RTX 3090](https://img.shields.io/badge/CUDA-RTX%203090%20%7C%20706%20GB%2Fs-76b900.svg)](gpu/README.md)
 [![Tests](https://img.shields.io/badge/pytest-21%20passed-brightgreen.svg)](tests/)
@@ -14,6 +15,25 @@
 **Runnable, zero-vaporware Private Information Retrieval across four backends — 2-server DPF-FSS, 1-server NumPy SimplePIR, 1-server Rust `ipir-sp` (`InspiRING.Pack`), and 1-server CUDA RTX 3090 SimplePIR (`gpu/`) — with honest wire-byte accounting and reproducible benchmarks.**
 
 Named with a nod to UT Austin's **Bevo** (Longhorn) and inspired by [**BevoDB**](https://arxiv.org/abs/2612.27817) (Mathai, Chen, Wu, Chidambaram, Dec 2026), **DBovine** puts real, runnable PIR code in your hands today — no hidden mocks, no unverified claims, and **0-bit error** verified on both CPU and RTX 3090 GPU.
+
+## 10-Second Quickstart (Bun Library + Python Backends)
+
+```bash
+# Bun library & DPF-FSS hot path (1.36x-1.56x faster AES-DPF, 13.19x faster cold CLI)
+bun test src/
+bun run selftest
+
+# Private AST symbol & where-used lookup (server sees only DPF shares, never the symbol)
+python3 ast_index.py --symbol eval_all --refs --limit 8
+
+# Full Python vs Bun head-to-head benchmark
+bun run bench/py-vs-bun.ts
+```
+
+Measured runtime split (`docs/PY_VS_BUN.md`, `docs/PY_VS_BUN.json`, 0-bit recovery error, identical wire format):
+
+- **Bun (`src/`) is main** for the library, CLI, and DPF-FSS hot path (`dpf-aes` `1.096 ms` vs `1.494 ms` P50 at `n=4096`, `2.095 ms` vs `3.261 ms` at `n=16384`, cold CLI `14.356 ms` vs `189.285 ms`).
+- **Python (`simple_pir.py`, `gpu/`, `ast_index.py`) stays behind `src/bridges.ts`** for NumPy BLAS matrix scans (`0.035 ms` vs `0.131 ms` P50), RTX 3090 INT8 tensor-core kernels (`706.3 GB/s`), and stdlib Python AST indexing.
 
 ## BevoDB Paper Claims vs. What DBovine Ships Right Now
 
