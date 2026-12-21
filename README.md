@@ -18,13 +18,17 @@ Named with a nod to UT Austin's **Bevo** (Longhorn) and inspired by [**BevoDB**]
 
 ## 10-Second Quickstart (Bun Library + Python Backends)
 
+<p align="center">
+  <img src="assets/demo-pir.svg" alt="DBovine live Bun selftest and private AST lookup demo" width="100%" />
+</p>
+
 ```bash
 # Bun library & DPF-FSS hot path (1.36x-1.56x faster AES-DPF, 13.19x faster cold CLI)
 bun test src/
 bun run selftest
 
 # Private AST symbol & where-used lookup (server sees only DPF shares, never the symbol)
-python3 ast_index.py --symbol eval_all --refs --limit 8
+python3 ast_index.py . --symbol eval_all --refs --limit 8
 
 # Full Python vs Bun head-to-head benchmark
 bun run bench/py-vs-bun.ts

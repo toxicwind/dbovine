@@ -15,8 +15,7 @@ export interface AstLookupOptions {
 
 export async function astIndexLookup(opts: AstLookupOptions): Promise<Record<string, unknown>> {
   const repoDir = opts.repoDir ?? join(import.meta.dir, "..");
-  const args = ["python3", join(repoDir, "ast_index.py")];
-  if (opts.root) args.push("--root", opts.root);
+  const args = ["python3", join(repoDir, "ast_index.py"), opts.root ?? repoDir];
   args.push("--symbol", opts.symbol);
   if (opts.mode === "refs") args.push("--refs");
   if (opts.limit) args.push("--limit", String(opts.limit));
