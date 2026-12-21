@@ -16,7 +16,7 @@ export interface AstLookupOptions {
 export async function astIndexLookup(opts: AstLookupOptions): Promise<Record<string, unknown>> {
   const repoDir = opts.repoDir ?? join(import.meta.dir, "..");
   const args = ["python3", join(repoDir, "ast_index.py"), opts.root ?? repoDir];
-  args.push("--symbol", opts.symbol);
+  args.push(opts.symbol);
   if (opts.mode === "refs") args.push("--refs");
   if (opts.limit) args.push("--limit", String(opts.limit));
   const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });

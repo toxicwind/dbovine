@@ -28,7 +28,7 @@ bun test src/
 bun run selftest
 
 # Private AST symbol & where-used lookup (server sees only DPF shares, never the symbol)
-python3 ast_index.py . --symbol eval_all --refs --limit 8
+python3 ast_index.py . eval_all --refs --limit 8
 
 # Full Python vs Bun head-to-head benchmark
 bun run bench/py-vs-bun.ts
