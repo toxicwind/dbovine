@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: "DBovine: Multi-Backend Private Information Retrieval (Zero Vaporware)"
+message: "If you use DBovine in research, benchmarks, or educational material, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Ortega
+    given-names: Christopher
+repository-code: "https://github.com/toxicwind/dbovine"
+url: "https://github.com/toxicwind/dbovine"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-20"
+keywords:
+  - private-information-retrieval
+  - pir
+  - cryptography
+  - distributed-point-functions
+  - simplepir
+  - tensor-cores
+  - benchmarks
+references:
+  - type: article
+    title: "BevoDB: Single-Server Private Information Retrieval at Scale"
+    authors:
+      - family-names: Mathai
+      - family-names: Chen
+      - family-names: Wu
+      - family-names: Chidambaram
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2612.27817"

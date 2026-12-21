@@ -32,6 +32,10 @@ def _pct(vals: list[float], p: float) -> float:
     return s[idx]
 
 
+def _parse_int_list(raw: str) -> list[int]:
+    return [int(x.strip()) for x in raw.split(",") if x.strip()]
+
+
 def bench_dpf(n: int, prg: str, iters: int = 5, rec: int = 64) -> dict:
     db = pir_server.make_db(n, rec)
     times = []
@@ -109,25 +113,51 @@ def bench_simple_pir(n: int, d: int = 128, iters: int = 5) -> dict:
     }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="dbovine reproducible benchmark suite")
     parser.add_argument("--skip-ipir-sp", action="store_true", help="Skip Rust ipir-sp backend even if present")
     parser.add_argument("--quick", action="store_true", help="Run only the smallest ipir-sp shape")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--dpf-sizes",
+        default=None,
+        help="Comma-separated DPF database sizes (default: 256,1024,4096 plus 16384,65536 for dpf-aes)",
+    )
+    parser.add_argument(
+        "--simple-sizes",
+        default=None,
+        help="Comma-separated SimplePIR database sizes (default: 65536,1048576)",
+    )
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=5,
+        help="Number of measured iterations per configuration (default: 5)",
+    )
+    args = parser.parse_args(argv)
 
+    iters = max(1, args.samples)
     rows = []
-    for n in [256, 1024, 4096]:
-        rows.append(bench_dpf(n, "sha256", iters=5))
-        rows.append(bench_dpf(n, "aes", iters=5))
-    rows.append(bench_dpf(16384, "aes", iters=5))
-    rows.append(bench_dpf(65536, "aes", iters=3))
-    for n in [1 << 16, 1 << 20]:
-        rows.append(bench_simple_pir(n, d=128, iters=5))
+
+    if args.dpf_sizes is not None:
+        dpf_sizes = _parse_int_list(args.dpf_sizes)
+        for n in dpf_sizes:
+            rows.append(bench_dpf(n, "sha256", iters=iters))
+            rows.append(bench_dpf(n, "aes", iters=iters))
+    else:
+        for n in [256, 1024, 4096]:
+            rows.append(bench_dpf(n, "sha256", iters=iters))
+            rows.append(bench_dpf(n, "aes", iters=iters))
+        rows.append(bench_dpf(16384, "aes", iters=iters))
+        rows.append(bench_dpf(65536, "aes", iters=min(iters, 3)))
+
+    simple_sizes = _parse_int_list(args.simple_sizes) if args.simple_sizes is not None else [1 << 16, 1 << 20]
+    for n in simple_sizes:
+        rows.append(bench_simple_pir(n, d=128, iters=iters))
 
     if not args.skip_ipir_sp and ipir_sp_backend.is_available():
         shapes = [(2048, 2048)] if args.quick else [(2048, 2048), (4096, 8192), (8192, 8192), (16384, 8192)]
         for r, c in shapes:
-            rows.append(ipir_sp_backend.run_once(rows=r, cols=c, profile="p14", samples=5))
+            rows.append(ipir_sp_backend.run_once(rows=r, cols=c, profile="p14", samples=iters))
 
     rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     print(f"Peak RSS (python): {rss_mb:.1f} MB")

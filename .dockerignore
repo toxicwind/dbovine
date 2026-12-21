@@ -1,0 +1,14 @@
+.git
+.github
+.pytest_cache
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+*.egg-info
+build
+dist
+ipir-sp-eval
+.env
+.venv
+venv

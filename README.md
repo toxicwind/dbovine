@@ -9,7 +9,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Rust backend: ipir-sp](https://img.shields.io/badge/rust%20backend-ipir--sp-orange.svg)](docs/CREDITS.md#upstream-code-reused)
 [![CUDA: RTX 3090](https://img.shields.io/badge/CUDA-RTX%203090%20%7C%20706%20GB%2Fs-76b900.svg)](gpu/README.md)
-[![Tests](https://img.shields.io/badge/pytest-16%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-21%20passed-brightgreen.svg)](tests/)
 
 **Runnable, zero-vaporware Private Information Retrieval across four backends — 2-server DPF-FSS, 1-server NumPy SimplePIR, 1-server Rust `ipir-sp` (`InspiRING.Pack`), and 1-server CUDA RTX 3090 SimplePIR (`gpu/`) — with honest wire-byte accounting and reproducible benchmarks.**
 
@@ -84,11 +84,19 @@ CPU figures measured on `AMD Ryzen 7 8700F 8-Core` (16 threads, AVX-512, 62 GiB 
 git clone https://github.com/toxicwind/dbovine.git
 cd dbovine
 
-pip install -r requirements.txt
-python3 -m pytest -q                # 16 unit & integration tests (skips live ipir-sp if unbuilt)
+pip install -e ".[dev]"             # installs `dbovine` CLI + pytest
+dbovine info                        # shows available backends & CUDA status
+dbovine query --backend dpf-aes --n 1024 --idx 42
+dbovine query --backend simple-pir --n 65536 --idx 42
+python3 -m pytest -q                # 21 unit & integration tests (skips live ipir-sp if unbuilt)
 python3 bench.py --skip-ipir-sp     # reproducible CPU suite (JSON + peak RSS)
-python3 pir_server.py               # 2-process loopback HTTP DPF-FSS query
-python3 simple_pir.py               # single-server NumPy SimplePIR query (1M records)
+```
+
+### Reproducible CPU Container (`Dockerfile`)
+
+```bash
+docker build -t dbovine .
+docker run --rm dbovine             # runs pytest -q + CPU bench smoke check
 ```
 
 ### Optional: Build & Run the Real Rust `ipir-sp` Backend
@@ -115,13 +123,16 @@ python3 gpu/bench_pir.py            # requires CUDA GPU + PyTorch CUDA build
 | File | Contents |
 | --- | --- |
 | [SECURITY.md](SECURITY.md) | Unaudited research disclaimer, backend threat boundaries, side-channel caveats, vulnerability reporting |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Local setup, required checks (`pytest`, `bench.py`, privacy grep), and PR guidelines |
 | [PROOFS.md](PROOFS.md) | Formal math, correctness invariants, PRG & LWE/RLWE assumptions, honest security boundaries |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Module layout, wire-byte breakdown, backend dispatch, HTTP & MCP interfaces |
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Exact host specs, reproducible commands, full CPU + RTX 3090 GPU tables & BevoDB comparison |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | Full PIR landscape matrix (public code, trust model, hardware, measured vs. paper claims) |
 | [docs/CREDITS.md](docs/CREDITS.md) | Upstream repos, verified paper deep links (arXiv/ePrint/DOI), licenses, built-here vs. reused |
 | [gpu/README.md](gpu/README.md) | RTX 3090 CUDA kernel design, chunking, exactness checks, and reproducible GPU runs |
+| [CITATION.cff](CITATION.cff) | Machine-readable citation metadata for GitHub's "Cite this repository" panel |
+| [Dockerfile](Dockerfile) | Multi-stage CPU-only container running `pytest -q` and CPU benchmark smoke check |
 
 ## Credits & License
 
-DBovine's Python PIR engines (`dpf.py`, `simple_pir.py`, `pir.py`, `pir_server.py`, `ast_index.py`, `bench.py`, `mcp_server.py`), CUDA backend (`gpu/`), and integration wrapper (`ipir_sp_backend.py`) are MIT-licensed — see [LICENSE](LICENSE). The optional single-server Rust backend reuses [`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp) (`MIT OR Apache-2.0`). Full academic citations, verified deep links, and attribution breakdown are in [docs/CREDITS.md](docs/CREDITS.md).
+DBovine's Python PIR engines (`dpf.py`, `simple_pir.py`, `pir.py`, `pir_server.py`, `ast_index.py`, `bench.py`, `mcp_server.py`), CLI (`dbovine_cli.py`), CUDA backend (`gpu/`), and integration wrapper (`ipir_sp_backend.py`) are MIT-licensed — see [LICENSE](LICENSE). The optional single-server Rust backend reuses [`valargroup/ipir-sp`](https://github.com/valargroup/ipir-sp) (`MIT OR Apache-2.0`). Full academic citations, verified deep links, and attribution breakdown are in [docs/CREDITS.md](docs/CREDITS.md).

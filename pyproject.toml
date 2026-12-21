@@ -20,3 +20,27 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+
+[project.scripts]
+dbovine = "dbovine_cli:main"
+
+[project.urls]
+Homepage = "https://github.com/toxicwind/dbovine"
+Repository = "https://github.com/toxicwind/dbovine"
+Issues = "https://github.com/toxicwind/dbovine/issues"
+Benchmarks = "https://github.com/toxicwind/dbovine/blob/main/docs/BENCHMARKS.md"
+
+[tool.setuptools]
+py-modules = [
+    "ast_index",
+    "bench",
+    "dbovine_cli",
+    "dpf",
+    "ipir_sp_backend",
+    "mcp_server",
+    "pir",
+    "pir_matrix",
+    "pir_server",
+    "race",
+    "simple_pir",
+]
