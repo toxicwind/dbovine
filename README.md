@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="DBovine — Multi-Backend Private Information Retrieval — Zero Vaporware" width="100%" />
+  <img src="assets/banner-sensorium.png" alt="DBovine — Multi-Backend Private Information Retrieval — Zero Vaporware" width="100%" />
 </p>
 
 # DBovine
