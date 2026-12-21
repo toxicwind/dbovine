@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-21T19:18:37.592Z",
+  "host_runtime": {
+    "bun": "1.4.6",
+    "python": "python 3.14.7",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "wire_format_compatible": true,
+  "python": {
+    "runtime": "python 3.14.7",
+    "dpf_aes_4096": {
+      "n": 20,
+      "prg": "aes",
+      "comm_bytes": 450,
+      "ok": true,
+      "min_ms": 1.092,
+      "p50_ms": 1.494,
+      "p95_ms": 1.604,
+      "max_ms": 2.707,
+      "mean_ms": 1.508
+    },
+    "dpf_aes_16384": {
+      "n": 10,
+      "prg": "aes",
+      "comm_bytes": 518,
+      "ok": true,
+      "min_ms": 3.084,
+      "p50_ms": 3.261,
+      "p95_ms": 4.091,
+      "max_ms": 4.091,
+      "mean_ms": 3.378
+    },
+    "dpf_sha256_1024": {
+      "n": 10,
+      "prg": "sha256",
+      "comm_bytes": 382,
+      "ok": true,
+      "min_ms": 2.595,
+      "p50_ms": 2.669,
+      "p95_ms": 2.863,
+      "max_ms": 2.863,
+      "mean_ms": 2.685
+    },
+    "simple_pir_16384_d64": {
+      "n": 15,
+      "d": 64,
+      "preproc_ms": 0.552,
+      "ok": true,
+      "min_ms": 0.033,
+      "p50_ms": 0.035,
+      "p95_ms": 0.046,
+      "max_ms": 0.051,
+      "mean_ms": 0.037
+    }
+  },
+  "bun": {
+    "runtime": "bun 1.4.6",
+    "dpf_aes_4096": {
+      "n": 20,
+      "prg": "aes",
+      "comm_bytes": 450,
+      "ok": true,
+      "min_ms": 0.536,
+      "p50_ms": 1.096,
+      "p95_ms": 2.855,
+      "max_ms": 2.905,
+      "mean_ms": 1.297
+    },
+    "dpf_aes_16384": {
+      "n": 10,
+      "prg": "aes",
+      "comm_bytes": 518,
+      "ok": true,
+      "min_ms": 1.851,
+      "p50_ms": 2.095,
+      "p95_ms": 2.476,
+      "max_ms": 2.476,
+      "mean_ms": 2.111
+    },
+    "dpf_sha256_1024": {
+      "n": 10,
+      "prg": "sha256",
+      "comm_bytes": 382,
+      "ok": true,
+      "min_ms": 2.436,
+      "p50_ms": 2.776,
+      "p95_ms": 4.193,
+      "max_ms": 4.193,
+      "mean_ms": 2.918
+    },
+    "simple_pir_16384_d64": {
+      "n": 15,
+      "d": 64,
+      "preproc_ms": 2.657,
+      "ok": true,
+      "min_ms": 0.118,
+      "p50_ms": 0.131,
+      "p95_ms": 0.319,
+      "max_ms": 0.341,
+      "mean_ms": 0.161
+    }
+  },
+  "cold_cli": {
+    "bun_selftest": {
+      "n": 10,
+      "min_ms": 13.485,
+      "p50_ms": 14.356,
+      "p95_ms": 16.654,
+      "max_ms": 16.654,
+      "mean_ms": 14.636
+    },
+    "python_simple_pir": {
+      "n": 5,
+      "min_ms": 166.967,
+      "p50_ms": 189.285,
+      "p95_ms": 207.885,
+      "max_ms": 207.885,
+      "mean_ms": 190.147
+    },
+    "python_ast_index_import": {
+      "n": 10,
+      "min_ms": 15.878,
+      "p50_ms": 17.148,
+      "p95_ms": 18.559,
+      "max_ms": 18.559,
+      "mean_ms": 17.328
+    }
+  },
+  "summary": {
+    "dpf_aes_4096_bun_speedup_vs_py": 1.36,
+    "dpf_aes_16384_bun_speedup_vs_py": 1.56,
+    "dpf_sha256_1024_bun_speedup_vs_py": 0.96,
+    "simple_pir_16384_d64_bun_speedup_vs_py": 0.27,
+    "cold_cli_bun_vs_py_simple_pir": 13.19,
+    "cold_cli_bun_vs_py_ast_import": 1.19
+  }
+}

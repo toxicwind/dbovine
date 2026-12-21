@@ -1,0 +1,31 @@
+{
+  "name": "dbovine",
+  "version": "0.2.0",
+  "description": "Private retrieval, no hint, no vaporware. Multi-backend PIR library for Bun (DPF-FSS AES/SHA-256, SimplePIR, plus Python/Rust/GPU bridges).",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/toxicwind/dbovine.git"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "dbovine-bun": "./bin/dbovine"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./dpf": "./src/dpf.ts",
+    "./simple-pir": "./src/simple-pir.ts",
+    "./bridges": "./src/bridges.ts"
+  },
+  "engines": {
+    "bun": ">=1.2.0"
+  },
+  "scripts": {
+    "test": "bun test src/",
+    "selftest": "bun run ./src/cli.ts selftest",
+    "bench": "bun run ./src/cli.ts bench",
+    "typecheck": "tsc --noEmit"
+  }
+}
