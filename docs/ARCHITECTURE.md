@@ -41,11 +41,21 @@ DBovine provides a single benchmark and integration harness over three distinct 
 
 ## Networked 2-Server Flow (`pir_server.py`)
 
-```text
-  Client: dpf.gen(N, alpha) -> (k0, k1)
-     ├── POST http://127.0.0.1:<p0>/eval  {"key": k0, "n": N}  ──> Server 0 -> a0
-     └── POST http://127.0.0.1:<p1>/eval  {"key": k1, "n": N}  ──> Server 1 -> a1
-  Client: DB[alpha] = a0 ^ a1
+```mermaid
+sequenceDiagram
+    participant C as Client (pir_server.py)
+    participant S0 as Server 0 (127.0.0.1:p0)
+    participant S1 as Server 1 (127.0.0.1:p1)
+
+    Note over C: dpf.gen(N, alpha) -> (k0, k1)
+    par Independent Evaluation (Zero Shared Memory)
+        C->>S0: POST /eval {key: k0, n: N}
+        S0-->>C: a0 (XOR share 0)
+    and
+        C->>S1: POST /eval {key: k1, n: N}
+        S1-->>C: a1 (XOR share 1)
+    end
+    Note over C: Recover DB[alpha] = a0 XOR a1
 ```
 
 Each server runs as a separate OS process with zero shared memory.

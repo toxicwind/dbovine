@@ -36,20 +36,19 @@ For the full landscape comparison (`dbovine`, BevoDB, `ipir-sp`, `hintless_pir`,
 
 ## Architecture
 
-```text
-                        ┌──────────────────────────────────────────────────────┐
-                        │               DBovine CLI / bench.py                 │
-                        └───────┬────────────────┬───────────────┬──────────┬──┘
-                                │                │               │          │
-        ┌───────────────────────▼─┐    ┌─────────▼──────┐  ┌─────▼────────┐ ┌▼──────────────────────┐
-        │  2-Server DPF-FSS       │    │ 1-Server LWE   │  │ 1-Srv Rust   │ │ 1-Server CUDA GPU     │
-        │  dpf.py + pir_server    │    │ simple_pir.py  │  │ ipir-sp      │ │ gpu/pir_kernel.py     │
-        ├─────────────────────────┤    ├────────────────┤  ├──────────────┤ ├───────────────────────┤
-        │ • BGI 2016 GGM tree     │    │ • D @ q mod    │  │ • AVX-512    │ │ • RTX 3090 (24 GB)    │
-        │ • AES-NI MMO / SHA-256  │    │   2^32 (NumPy) │  │ • InspiRING  │ │ • 16 GiB scan, 0-bit  │
-        │ • 0 KB client hint      │    │ • O(sqrt(N))   │  │ • 0 KB hint  │ │   error verified      │
-        │ • 2 non-colluding srvs  │    │   client hint  │  │ • 1 srv RLWE │ │ • 706 GB/s (B=1 e2e)  │
-        └─────────────────────────┘    └────────────────┘  └──────────────┘ └───────────────────────┘
+```mermaid
+flowchart TB
+    CLI["DBovine CLI / bench.py"]
+
+    DPF["<b>2-Server DPF-FSS</b><br/>dpf.py + pir_server.py<br/>BGI 2016 GGM tree · AES-NI MMO / SHA-256<br/>0 KB client hint · 2 non-colluding servers"]
+    LWE["<b>1-Server LWE SimplePIR</b><br/>simple_pir.py<br/>D @ q mod 2^32 (NumPy)<br/>O(sqrt(N)) client hint"]
+    RUST["<b>1-Server Rust ipir-sp</b><br/>ipir_sp_backend.py<br/>AVX-512 · InspiRING.Pack<br/>0 KB client hint · 1-server RLWE"]
+    GPU["<b>1-Server CUDA GPU</b><br/>gpu/pir_kernel.py<br/>RTX 3090 (24 GB) · INT8 mod 2^32<br/>16 GiB scan · 706 GB/s (B=1 e2e) · 0-bit error"]
+
+    CLI --> DPF
+    CLI --> LWE
+    CLI --> RUST
+    CLI --> GPU
 ```
 
 Deep dive into module layout, wire-byte formulas, and backend dispatch: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
