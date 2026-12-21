@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DBovine — Zero-Vaporware Multi-Backend PIR</title>
+  <meta name="description" content="Runnable Private Information Retrieval across Bun 1.4.6 DPF-FSS, NumPy SimplePIR, Rust ipir-sp, private AST code search MCP, and RTX 3090 INT8 tensor-core PIR (706.3 GB/s)." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%235ad1c4'/%3E%3C/svg%3E" />
+  <meta property="og:title" content="DBovine — Multi-Backend Private Information Retrieval" />
+  <meta property="og:description" content="706.3 GB/s on one RTX 3090. Wire-compatible Bun 1.4.6 + Python DPF-FSS, SimplePIR, Rust ipir-sp, and private AST code search. MIT, 0-bit recovery error." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dbovine.effusionlabs.com" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121826;
+      --surface-2: #0f1522;
+      --border: #1f2937;
+      --border-hi: #2a3446;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --teal: #5ad1c4;
+      --warn: #e8a13a;
+      --bad: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+    .nav-links {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--teal); }
+    .hero {
+      padding: 40px 0 28px;
+    }
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+    }
+    .pill.teal { color: var(--teal); border-color: #214e4a; }
+    .pill.warn { color: var(--warn); border-color: #4f3a18; }
+    h1 {
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.15;
+      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--teal); }
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 780px;
+      margin: 0 0 24px;
+    }
+    .cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--teal);
+      color: #0b0e14;
+      border-color: var(--teal);
+      font-weight: 700;
+    }
+    .btn:hover { border-color: var(--teal); text-decoration: none; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 22px 0 32px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 24px; font-weight: 700; color: var(--teal); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    section {
+      margin-top: 36px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0 0 8px;
+      color: var(--text);
+    }
+    .sec-lead {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+    .terminal {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--dim);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.r { background: var(--bad); }
+    .dot.y { background: var(--warn); }
+    .dot.g { background: var(--teal); }
+    .term-body {
+      padding: 16px;
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--text);
+    }
+    .c-teal { color: var(--teal); }
+    .c-warn { color: var(--warn); }
+    .c-muted { color: var(--muted); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab.active {
+      border-color: var(--teal);
+      color: var(--teal);
+      background: var(--surface);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--surface-2);
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; white-space: nowrap; }
+    .win { color: var(--teal); font-weight: 700; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { color: var(--teal); border-color: var(--teal); }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 185px 1fr 90px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .bar-track {
+      height: 12px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 7px;
+    }
+    .bar-fill.py { background: var(--warn); }
+    .calc-controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    select, input[type="number"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--dim);
+    }
+    @media (max-width: 640px) {
+      .bar-row { grid-template-columns: 1fr; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="brand">
+        <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true">
+          <polygon points="16,2 30,16 16,30 2,16" fill="#5ad1c4"></polygon>
+        </svg>
+        <span>DBOVINE</span>
+      </div>
+      <div class="nav-links">
+        <a href="#quickstart">Quickstart</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#comparison">BevoDB vs DBovine</a>
+        <a href="#calculator">Wire Calc</a>
+        <a href="https://github.com/toxicwind/dbovine">GitHub</a>
+        <a href="https://github.com/toxicwind/dbovine/blob/main/PROOFS.md">PROOFS.md</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="pills">
+        <span class="pill teal">MIT LICENSE</span>
+        <span class="pill teal">0-BIT RECOVERY ERROR</span>
+        <span class="pill">BUN 1.4.6+</span>
+        <span class="pill">PYTHON 3.11+</span>
+        <span class="pill">RUST ipir-sp</span>
+        <span class="pill warn">RTX 3090 INT8</span>
+      </div>
+      <h1>Private Information Retrieval,<br /><span>runnable today.</span> Zero vaporware.</h1>
+      <p class="subtitle">
+        Inspired by BevoDB (arXiv:2612.27817), which published numbers on 32 AWS nodes with no public code.
+        DBovine ships real multi-backend PIR on commodity hardware: wire-compatible Bun 1.4.6 and Python DPF-FSS,
+        NumPy SimplePIR, Rust <code>ipir-sp</code>, private AST code search MCP, and a 4-slice signed-INT8 RTX 3090 tensor-core kernel.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/toxicwind/dbovine">View on GitHub</a>
+        <a class="btn" href="#quickstart">10-Second Quickstart</a>
+        <a class="btn" href="https://github.com/toxicwind/dbovine/blob/main/docs/BENCHMARKS.md">Full Benchmark Logs</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">RTX 3090 · 16 GiB E2E</div>
+          <div class="kpi-val">706.3 GB/s</div>
+          <div class="kpi-sub">24.32 ms (761.2 GB/s pre-packed)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Batch B=8 · 16 GiB Eff.</div>
+          <div class="kpi-val">5,490 GB/s</div>
+          <div class="kpi-sub">25.03 ms total · 0-bit error</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Bun 1.4.6 Cold CLI</div>
+          <div class="kpi-val">13.19×</div>
+          <div class="kpi-sub">14.36 ms vs 189.29 ms Python+NumPy</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Bun AES-DPF (n=16,384)</div>
+          <div class="kpi-val">1.56×</div>
+          <div class="kpi-sub">2.10 ms vs 3.26 ms Python · 518 B wire</div>
+        </div>
+      </div>
+    </header>
+
+    <section id="live-demo">
+      <h2>Live Output: Private AST Lookup + Bun Selftest</h2>
+      <p class="sec-lead">
+        Real captured stdout from <code>dbovine</code>: the server sees only pseudorandom DPF seed shares (never the symbol name or row index),
+        while the client recovers exact file, line, and scope matches with 0-bit error.
+      </p>
+      <div class="terminal">
+        <div class="term-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span>dbovine — measured run (linux x64 · bun 1.4.6 · python 3.14.7)</span>
+        </div>
+        <div class="term-body"><span class="c-teal">$ bun run selftest</span>
+dpf_aes  n=4096  comm=450B  bad=0  ok=true  (1.096 ms P50)
+simple   n=16384 idx=4321  got=146 expected=146 ok=true
+
+<span class="c-teal">$ python3 ast_index.py . eval_all --refs --limit 3</span>
+ast-index root=. files=20 skipped=0 entries=6268 kinds={'call': 1226, 'class': 5, 'def': 110, 'import': 142, 'ref': 4785} build=35ms rec=192B
+<span class="c-warn">pir refs symbol=eval_all matched=27 returned=3 kinds={'call': 3} time=240ms comm=2604B ok=True</span>
+<span class="c-muted">  call   dpf.eval_all bench.py:47:13 scope=bench_dpf
+  call   dpf.eval_all bench.py:48:13 scope=bench_dpf
+  call   dpf.eval_all bench/py_bench.py:31:8 scope=bench_dpf</span></div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>10-Second Quickstart</h2>
+      <p class="sec-lead">Clone once, run either the Bun 1.4.6 library or Python backends immediately. No hidden mocks.</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Bun Library &amp; DPF-FSS Hot Path</div>
+          <div class="code-row"><code>git clone https://github.com/toxicwind/dbovine &amp;&amp; cd dbovine</code><button class="copy-btn" data-copy="git clone https://github.com/toxicwind/dbovine && cd dbovine">copy</button></div>
+          <div class="code-row"><code>bun test src/</code><button class="copy-btn" data-copy="bun test src/">copy</button></div>
+          <div class="code-row"><code>bun run selftest</code><button class="copy-btn" data-copy="bun run selftest">copy</button></div>
+        </div>
+        <div class="card">
+          <div class="kpi-label" style="margin-bottom:10px;">Private AST Code Search &amp; Benchmark</div>
+          <div class="code-row"><code>python3 ast_index.py . eval_all --refs --limit 8</code><button class="copy-btn" data-copy="python3 ast_index.py . eval_all --refs --limit 8">copy</button></div>
+          <div class="code-row"><code>bun run bench/py-vs-bun.ts</code><button class="copy-btn" data-copy="bun run bench/py-vs-bun.ts">copy</button></div>
+          <div class="code-row"><code>pytest -q</code><button class="copy-btn" data-copy="pytest -q">copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks">
+      <h2>Python 3.14.7 vs Bun 1.4.6-canary.1 (Measured P50)</h2>
+      <p class="sec-lead">
+        Head-to-head on Linux x64 with identical DPF wire format (450 B at n=4096, 518 B at n=16384) and 0-bit recovery error.
+        Decided main split: Bun owns the library, CLI, and DPF-FSS hot path; Python keeps NumPy BLAS, CUDA INT8, and stdlib AST indexing behind bridges.
+      </p>
+      <div class="tabs" id="benchTabs">
+        <button class="tab active" data-tab="all">All Backends</button>
+        <button class="tab" data-tab="pybun">Python vs Bun</button>
+        <button class="tab" data-tab="gpu">RTX 3090 GPU</button>
+      </div>
+
+      <div id="tab-pybun" class="card" style="margin-bottom:14px;">
+        <div class="kpi-label" style="margin-bottom:12px;">Relative P50 Latency (lower is faster · teal = Bun · amber = Python)</div>
+        <div class="bar-row"><span>dpf-aes n=4096</span><div class="bar-track"><div class="bar-fill" style="width:73%;"></div></div><span class="num win">Bun 1.096 ms</span></div>
+        <div class="bar-row"><span>dpf-aes n=4096 (Py)</span><div class="bar-track"><div class="bar-fill py" style="width:100%;"></div></div><span class="num">Py 1.494 ms</span></div>
+        <div class="bar-row"><span>dpf-aes n=16384</span><div class="bar-track"><div class="bar-fill" style="width:64%;"></div></div><span class="num win">Bun 2.095 ms</span></div>
+        <div class="bar-row"><span>dpf-aes n=16384 (Py)</span><div class="bar-track"><div class="bar-fill py" style="width:100%;"></div></div><span class="num">Py 3.261 ms</span></div>
+        <div class="bar-row"><span>simple-pir 16k (Py BLAS)</span><div class="bar-track"><div class="bar-fill py" style="width:27%;"></div></div><span class="num win">Py 0.035 ms</span></div>
+        <div class="bar-row"><span>simple-pir 16k (Bun JS)</span><div class="bar-track"><div class="bar-fill" style="width:100%;"></div></div><span class="num">Bun 0.131 ms</span></div>
+        <div class="bar-row"><span>Cold CLI (Bun selftest)</span><div class="bar-track"><div class="bar-fill" style="width:8%;"></div></div><span class="num win">Bun 14.36 ms</span></div>
+        <div class="bar-row"><span>Cold CLI (Py simple_pir)</span><div class="bar-track"><div class="bar-fill py" style="width:100%;"></div></div><span class="num">Py 189.29 ms</span></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="benchTable">
+          <thead>
+            <tr>
+              <th>Backend / Workload</th>
+              <th>Trust Model</th>
+              <th class="num">Scale</th>
+              <th class="num">Latency</th>
+              <th class="num">Throughput</th>
+              <th>Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-group="gpu"><td>CUDA INT8 SimplePIR (4-slice)</td><td>1-server LWE</td><td class="num">4 GiB</td><td class="num">6.50 ms e2e</td><td class="num win">660.5 GB/s</td><td>0-bit</td></tr>
+            <tr data-group="gpu"><td>CUDA INT8 SimplePIR (4-slice)</td><td>1-server LWE</td><td class="num">16 GiB</td><td class="num">24.32 ms e2e</td><td class="num win">706.3 GB/s</td><td>0-bit</td></tr>
+            <tr data-group="gpu"><td>CUDA INT8 SimplePIR (B=8)</td><td>1-server LWE</td><td class="num">16 GiB × 8</td><td class="num">25.03 ms total</td><td class="num win">5,490.4 GB/s eff.</td><td>0-bit</td></tr>
+            <tr data-group="pybun"><td>Bun 1.4.6 <code>dpf-aes</code></td><td>2-server non-colluding</td><td class="num">n=4,096</td><td class="num win">1.096 ms P50</td><td class="num">450 B wire</td><td>0-bit</td></tr>
+            <tr data-group="pybun"><td>Bun 1.4.6 <code>dpf-aes</code></td><td>2-server non-colluding</td><td class="num">n=16,384</td><td class="num win">2.095 ms P50</td><td class="num">518 B wire</td><td>0-bit</td></tr>
+            <tr data-group="pybun"><td>Python <code>simple_pir.py</code></td><td>1-server LWE (NumPy BLAS)</td><td class="num">n=16,384</td><td class="num win">0.035 ms P50</td><td class="num">3.74× vs JS</td><td>0-bit</td></tr>
+            <tr data-group="all"><td>Rust <code>ipir-sp</code> (InspiRING.Pack)</td><td>1-server RLWE (AVX-512)</td><td class="num">128 MiB u16</td><td class="num">13.01 ms srv</td><td class="num win">42.12 GiB/s</td><td>0-bit</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="comparison">
+      <h2>Honest Landscape: BevoDB Paper vs DBovine</h2>
+      <p class="sec-lead">Published paper claims are separated from measured, runnable code. No cherry-picking.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>BevoDB (arXiv:2612.27817, paper)</th>
+              <th>DBovine (MIT, runnable today)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Public runnable code</td><td>None linked in v1</td><td class="win">Yes — Bun + Python + Rust + CUDA</td></tr>
+            <tr><td>Hardware</td><td>32× AWS m7a.48xlarge (6,144 vCPUs)</td><td>1× RTX 3090 (24 GB) · 1× Ryzen 7 8700F</td></tr>
+            <tr><td>Client-side hints</td><td>0 KB (server-side tables)</td><td>0 KB (DPF / ipir-sp) · O(√N) (SimplePIR / GPU)</td></tr>
+            <tr><td>Security boundaries</td><td>131-bit classical (Lattice Estimator)</td><td>Demo/bench defaults — see SECURITY.md &amp; PROOFS.md</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="calculator">
+      <h2>Interactive Wire-Byte &amp; Hint Estimator</h2>
+      <p class="sec-lead">Quick rough sizing for choosing between 2-server DPF-FSS and 1-server SimplePIR.</p>
+      <div class="card">
+        <div class="calc-controls">
+          <label>Records (N):
+            <select id="calcN">
+              <option value="4096">4,096</option>
+              <option value="16384" selected>16,384</option>
+              <option value="65536">65,536</option>
+              <option value="1048576">1,048,576</option>
+              <option value="16777216">16,777,216</option>
+            </select>
+          </label>
+          <label>Backend:
+            <select id="calcMode">
+              <option value="dpf">2-server DPF-FSS (16B seed)</option>
+              <option value="simple">1-server SimplePIR (d=128, u32)</option>
+            </select>
+          </label>
+        </div>
+        <div class="kpi-grid" style="margin:0;">
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">Online Wire (up + down)</div>
+            <div class="kpi-val" id="outWire" style="font-size:20px;">518 B</div>
+          </div>
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">Client Offline Hint</div>
+            <div class="kpi-val" id="outHint" style="font-size:20px;">0 B</div>
+          </div>
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">Trust Assumption</div>
+            <div class="kpi-val" id="outTrust" style="font-size:16px; color:var(--text); padding-top:4px;">2 non-colluding servers</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>DBovine · MIT License · <a href="https://github.com/toxicwind/dbovine/blob/main/SECURITY.md">SECURITY.md</a> · <a href="https://github.com/toxicwind/dbovine/blob/main/PROOFS.md">PROOFS.md</a></span>
+      <span><a href="https://github.com/toxicwind/dbovine">github.com/toxicwind/dbovine</a> · dbovine.effusionlabs.com</span>
+    </footer>
+  </div>
+
+  <script>
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy || '');
+          const prev = btn.textContent;
+          btn.textContent = 'copied';
+          setTimeout(() => (btn.textContent = prev), 1200);
+        } catch {
+          btn.textContent = 'failed';
+        }
+      });
+    });
+
+    // Benchmark filter tabs
+    const tabs = document.querySelectorAll('#benchTabs .tab');
+    const rows = document.querySelectorAll('#benchTable tbody tr');
+    const barCard = document.getElementById('tab-pybun');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        const key = tab.dataset.tab;
+        barCard.style.display = (key === 'all' || key === 'pybun') ? 'block' : 'none';
+        rows.forEach((r) => {
+          r.style.display = (key === 'all' || r.dataset.group === key) ? '' : 'none';
+        });
+      });
+    });
+
+    // Wire-byte calculator
+    const fmt = (b) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(2)} MB`;
+    function updateCalc() {
+      const n = Number(document.getElementById('calcN').value);
+      const mode = document.getElementById('calcMode').value;
+      if (mode === 'dpf') {
+        const depth = Math.ceil(Math.log2(n));
+        const keyBytes = 4 + 16 + depth * 17 + 1;
+        document.getElementById('outWire').textContent = fmt(keyBytes * 2);
+        document.getElementById('outHint').textContent = '0 B';
+        document.getElementById('outTrust').textContent = '2 non-colluding servers';
+      } else {
+        const cols = Math.ceil(Math.sqrt(n));
+        const rows = Math.ceil(n / cols);
+        document.getElementById('outWire').textContent = fmt((cols + rows) * 4);
+        document.getElementById('outHint').textContent = fmt(rows * 128 * 4);
+        document.getElementById('outTrust').textContent = '1 server (LWE mod 2^32)';
+      }
+    }
+    document.getElementById('calcN').addEventListener('change', updateCalc);
+    document.getElementById('calcMode').addEventListener('change', updateCalc);
+    updateCalc();
+  </script>
+</body>
+</html>
